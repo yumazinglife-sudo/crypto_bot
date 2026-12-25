@@ -1,5 +1,5 @@
-# Trading Bot Application
-
+# Trading Bot Application using ChatGPT
+ 
 ---
 
 |        |        |
