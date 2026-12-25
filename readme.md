@@ -1,4 +1,4 @@
-# Trading Bot Application using ChatGPT
+# Trading Bot Application using GPT
  
 ---
 
