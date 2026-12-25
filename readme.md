@@ -1,11 +1,12 @@
-# Trading Bot Application
-
+# Trading Bot Application using GPT
+ 
 ---
 
 |        |        |
 | ------ | ------ |
 | **Name** | [ChatBTC Cryptotrading Bot](https://github.com/mytech-today-now/crypto_bot) |
 | **Designer** | yumazinglife@gmail.com |
+| **Contributer** | sanderhoren@gmail.com |
 | **Coder** | [ChatGPT-4](https://chat.openai.com/chat) |
 | **Created** | 2023-03-27 - Version 10.3 - developed basic application with notification and logging |
 | **Update-01** | 2023-03-28 - Version 15.2 - added SQLite DB to manage records and configurations.  Added AI trading models |
