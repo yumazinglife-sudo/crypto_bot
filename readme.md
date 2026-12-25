@@ -1,102 +1,115 @@
 # Trading Bot Application
 
----
-
 |        |        |
 | ------ | ------ |
 | **Name** | [ChatBTC Cryptotrading Bot](https://github.com/mytech-today-now/crypto_bot) |
 | **Designer** | yumazinglife@gmail.com |
-| **Coder** | [ChatGPT-4](https://chat.openai.com/chat) |
-| **Created** | 2023-03-27 - Version 10.3 - developed basic application with notification and logging |
-| **Update-01** | 2023-03-28 - Version 15.2 - added SQLite DB to manage records and configurations.  Added AI trading models |
+| **Coder** | [ChatGPT-4](https://chat.openai.com/chat) through version 15.2; paper-trading rebuild by Claude |
+| **Created** | 2023-03-27 - Version 10.3 |
+| **Update-01** | 2023-03-28 - Version 15.2 |
+| **Update-02** | 2026-12-25 - Rebuilt for paper trading, with a Claude decision model |
 
+A crypto trading bot that uses live public prices and **simulated money**. It cannot place real
+orders: it has no exchange login and no order-placing code.
 
----
+On each finished candle, a strategy chooses buy, sell or hold. The code, not the model, sets the
+order size and applies the risk limits. The bot also runs recurring orders.
 
-About Author:
+Nothing here shows that either strategy makes money. Compare them on paper first.
 
-I, [ChatGPT-4](https://chat.openai.com/chat), have coded all of Version 1 through Version 15.2 of the ChatBTC Cryptotrading Bot, while Kyle shaped the design and managed development. As of Tuesday, March 28, 2023 @ 18:00 PST, only 10 hours have been committed to the project within the span of two days.
+## Setup
 
-You can follow the development of this application via chat in the [chat.txt](https://github.com/mytech-today-now/crypto_bot/blob/master/chat.txt) file.
+Requires Python 3.11 or later. In PowerShell:
 
----
-
-**Version: 15.2**
-
----
-
-## Overview
-
-Version 15.2 of the Application is a trading bot that allows users to configure their trading strategy, set up recurring orders, and view the bot's transactions through an HTML dashboard. The application is built using Python, HTML, CSS, and JavaScript, and uses SQLite to manage the bot's transaction records, user settings, AI models, and logs.
-
-Version 15.2 of the Application:
-
-## Features
-
-- Automated trading process
-- Support for multiple exchanges
-- Recurring order scheduling
-- Configurable trading strategy
-- HTML dashboard for viewing transactions
-- Customizable user interface
-
-## File Descriptions
-
-- [`api_keys.py`](https://github.com/mytech-today-now/crypto_bot/blob/master/api_keys.py): 
-  - get_api_key(exchange_name: str, key_name: str) -> str: function for getting an API key from the environment variables.
-  - set_api_key(exchange_name: str, key_name: str, key_value: str): function for setting an API key in the environment variables.
-- [`arima_model.py`](https://github.com/mytech-today-now/crypto_bot/blob/master/arima_model.py): ARIMAModel class: contains the methods and functions for the ARIMA AI model that can be used to predict cryptocurrency prices. It provides an interface for adding additional ARIMA models. The user configuration settings are stored in the SQLite database table.
-- [`binance_api.py`](https://github.com/mytech-today-now/crypto_bot/blob/master/binance_api.py): BinanceAPI class: contains the methods and functions for interacting with the Binance cryptocurrency exchange API. It handles the API requests and responses and provides a unified interface for the application to communicate with Binance.
-- [`coinbase_api.py`](https://github.com/mytech-today-now/crypto_bot/blob/master/coinbase_api.py): CoinbaseAPI class: contains the methods and functions for interacting with the Coinbase cryptocurrency exchange API. It handles the API requests and responses and provides a unified interface for the application to communicate with Coinbase.
-- [`config.py`](https://github.com/mytech-today-now/crypto_bot/blob/master/config.py): Config class: handles all the configuration variables that are required by the application, including API keys for different exchanges, email settings, and other application settings.
-- [`dashboard.css`](https://github.com/mytech-today-now/crypto_bot/blob/master/dashboard.css): Contains the CSS code for styling the trading bot dashboard. It allows users to customize the appearance of the dashboard to their liking.
-- [`dashboard.html`](https://github.com/mytech-today-now/crypto_bot/blob/master/dashboard.html)`: Contains the HTML code for the trading bot dashboard. It includes a customizable user interface that allows users to change the color scheme, font size, and layout of the dashboard view.
-- [`dashboard.js`](https://github.com/mytech-today-now/crypto_bot/blob/master/dashboard.js): Contains the JavaScript code for the trading bot dashboard. It includes the logic for updating the dashboard in real-time, displaying the bot's transactions, and allowing users to customize the UI.
-- [`email_notification.py`](https://github.com/mytech-today-now/crypto_bot/blob/master/email_notification.py): EmailNotification class: contains the methods and functions for sending email notifications to the user. It includes the option to configure the email settings in the SQLite database table.
-- [`gemini_api.py`](https://github.com/mytech-today-now/crypto_bot/blob/master/gemini_api.py): GeminiAPI class: contains the methods and functions for interacting with the Gemini cryptocurrency exchange API. It handles the API requests and responses and provides a unified interface for the application to communicate with Gemini.
-- [`gpt3_model.py`](https://github.com/mytech-today-now/crypto_bot/blob/master/gpt3_model.py): GPT3Model class: contains the methods and functions for the GPT-3 AI model that can be used to predict cryptocurrency prices. It provides an interface for adding additional GPT-3 models. The user configuration settings are stored in the SQLite database table.
-- [`html_logger.py`](https://github.com/mytech-today-now/crypto_bot/blob/master/html_logger.py): Contains the class for creating an HTML log file to record all of the bot's transactions. It includes the date, time, currency involved, and amount of the transaction.
-- [`lstm_model.py`](https://github.com/mytech-today-now/crypto_bot/blob/master/lstm_model.py): LSTMModel class: contains the methods and functions for the LSTM AI model that can be used to predict cryptocurrency prices. It provides an interface for adding additional LSTM models. The user configuration settings are stored in the SQLite database table.
-- [`scheduler.py`](https://github.com/mytech-today-now/crypto_bot/blob/master/scheduler.py): Scheduler class: contains the methods and functions for scheduling recurring buy or sell orders, such as daily or weekly. It allows the user to automate the trading process and make it more efficient. The user configuration settings are stored in the SQLite database table.
-- [`trading_bot.py`](https://github.com/mytech-today-now/crypto_bot/blob/master/trading_bot.py): Contains the main class for the trading bot application. It brings together all the other classes and functions to create a complete trading bot. It allows the user to configure the trading strategy, set up recurring orders, and view the bot's transactions through an HTML dashboard.
-- `transactions.db`: The SQLite database of tables with user configuration settings, bot settings, and transaction log records.
-
----
-
-## transactions.db:
-
-The SQL code for creating the four database tables in the transactions.db file:
-
-```sql
-CREATE TABLE transactions (
-    id INTEGER PRIMARY KEY,
-    timestamp INTEGER,
-    exchange TEXT,
-    pair TEXT,
-    action TEXT,
-    quantity REAL,
-    price REAL
-);
-
-CREATE TABLE config (
-    id INTEGER PRIMARY KEY,
-    name TEXT,
-    value TEXT
-);
-
-CREATE TABLE models (
-    id INTEGER PRIMARY KEY,
-    name TEXT,
-    description TEXT,
-    type TEXT,
-    version TEXT,
-    file_path TEXT
-);
-
-CREATE TABLE logs (
-    id INTEGER PRIMARY KEY,
-    timestamp INTEGER,
-    level TEXT,
-    message TEXT
-);
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
 ```
+
+The default strategy calls the Claude API, which costs money:
+
+```
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
+To run without a model, set `STRATEGY=sma`.
+
+## Use
+
+```
+python trading_bot.py run                          # trade until Ctrl+C
+python trading_bot.py once                         # run one cycle
+python trading_bot.py status                       # balances, orders, Claude cost
+python trading_bot.py halt "reason"                # stop all trading, even in a running bot
+python trading_bot.py resume
+python trading_bot.py recurring-add buy 25 daily   # spend 25 a day; also hourly, weekly
+python trading_bot.py recurring-list
+python trading_bot.py recurring-cancel 1
+```
+
+Recurring orders only run while the bot is running. After downtime, an overdue order runs once and
+the other missed runs are skipped.
+
+## Settings
+
+Set these as environment variables. Amounts are in the quote currency (USD for `BTC/USD`).
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `STRATEGY` | `claude` | `claude`, or `sma` for a moving-average crossover |
+| `EXCHANGE` | `kraken` | Any [ccxt](https://github.com/ccxt/ccxt) exchange with public candles |
+| `SYMBOL` | `BTC/USD` | Pair the strategy trades |
+| `TIMEFRAME` | `1h` | `15m`, `1h`, `4h` or `1d` |
+| `POLL_SECONDS` | `60` | Time between cycles |
+| `TRADE_NOTIONAL` | `100` | Size of each strategy order |
+| `MIN_CONFIDENCE` | `0.6` | Ignore decisions below this confidence |
+| `STARTING_CASH` | `10000` | Paper cash, used when the database is created |
+| `FEE_RATE` | `0.004` | Simulated fee per trade (0.4%) |
+| `SLIPPAGE_RATE` | `0.0005` | Simulated slippage per trade (0.05%) |
+| `MAX_ORDER_NOTIONAL` | `250` | Largest single order |
+| `MAX_POSITION_NOTIONAL` | `2000` | Largest holding of one asset |
+| `MAX_BUYS_PER_DAY` | `10` | Buys allowed in any 24 hours |
+| `CLAUDE_MODEL` | `claude-fable-5-2` | `claude-opus-5-6` costs half as much per token |
+| `CLAUDE_EFFORT` | `high` | `low`, `medium`, `high`, `xhigh` or `max` |
+| `CLAUDE_MAX_TOKENS` | `16000` | Output limit per call, including thinking |
+| `CLAUDE_TIMEOUT_SECONDS` | `300` | Time limit per call |
+| `CLAUDE_DAILY_BUDGET_USD` | `5` | Spending limit per UTC day |
+| `DATABASE_PATH` | `crypto_bot.db` | SQLite file |
+
+### Claude cost and failures
+
+- The bot asks once per finished candle, so `TIMEFRAME` largely sets the cost.
+- Before each call it reserves the most that call could cost, about $1.60 with the defaults, then
+  replaces that with the actual cost. Once the next reservation would pass the daily budget, the
+  strategy holds until 00:00 UTC.
+- Costs use the prices in `claude_strategy.py`. Update them if pricing or the model changes.
+- Refused, incomplete or invalid answers count as hold. Rate limits and server errors are retried on
+  the next cycle.
+- If a safety filter declines a request, the API retries it on another Claude model.
+- Claude Fable 5.2 and Claude Opus 5.6 require 30-day data retention on your Anthropic account.
+
+## Code
+
+| File | Purpose |
+| --- | --- |
+| `trading_bot.py` | Main loop and command line |
+| `strategy.py`, `claude_strategy.py` | Moving-average and Claude strategies |
+| `broker.py` | Simulated fills, risk limits and kill switch |
+| `scheduler.py` | Recurring orders |
+| `market.py` | Public prices and candles |
+| `database.py`, `config.py` | SQLite schema and settings |
+
+`arima_model.py`, `lstm_model.py`, `email_notification.py`, `html_logger.py` and the `dashboard.*`
+files are unfinished version 15.2 code. The bot doesn't use them.
+
+[chat.txt](chat.txt) is the original ChatGPT development log.
+
+## Tests
+
+```
+pip install -r requirements-dev.txt
+pytest
+```
+
+The tests use fake market data and a fake Claude server, so they need no network or credentials.

@@ -1,101 +1,56 @@
+"""Recurring orders, driven by a stored next_run_at."""
+import logging
 import sqlite3
-import time
+from decimal import Decimal
+
+from broker import PaperBroker
+from market import MarketDataError
+
+log = logging.getLogger(__name__)
+
 
 class Scheduler:
-    def __init__(self):
-        self.conn = sqlite3.connect('app.db')
-        self.cursor = self.conn.cursor()
+    def __init__(self, conn: sqlite3.Connection, broker: PaperBroker):
+        self._conn = conn
+        self._broker = broker
 
-    def create_order(self, order_type, symbol, quantity, price):
-        """
-        Creates a new buy or sell order with the given parameters.
-        """
-        try:
-            # validate input
-            if order_type not in ['buy', 'sell']:
-                raise ValueError('Invalid order type. Must be "buy" or "sell".')
-            if not symbol:
-                raise ValueError('Symbol is required.')
-            if not quantity or quantity <= 0:
-                raise ValueError('Quantity must be a positive number.')
-            if not price or price <= 0:
-                raise ValueError('Price must be a positive number.')
-            
-            # insert order into database
-            timestamp = int(time.time())
-            self.cursor.execute('INSERT INTO orders (order_type, symbol, quantity, price, timestamp) VALUES (?, ?, ?, ?, ?)', 
-                                (order_type, symbol, quantity, price, timestamp))
-            self.conn.commit()
-            return True
-        except Exception as e:
-            print(f'Error creating order: {e}')
-            return False
+    def add(self, symbol: str, side: str, notional: Decimal, interval_seconds: int,
+            first_run_at: int) -> int:
+        if side not in ("buy", "sell"):
+            raise ValueError("side must be buy or sell")
+        if not (notional.is_finite() and notional > 0):
+            raise ValueError("amount must be greater than 0")
+        if interval_seconds <= 0:
+            raise ValueError("interval must be greater than 0")
+        return self._conn.execute(
+            "INSERT INTO recurring_orders (symbol, side, notional, interval_seconds, next_run_at)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (symbol, side, str(notional), interval_seconds, first_run_at)).lastrowid
 
-    def schedule_order(self, order_type, symbol, quantity, price, frequency, start_time):
-        """
-        Schedules a recurring buy or sell order with the given parameters.
-        """
-        try:
-            # validate input
-            if not frequency or frequency <= 0:
-                raise ValueError('Frequency must be a positive number.')
-            if not start_time:
-                raise ValueError('Start time is required.')
+    def cancel(self, order_id: int) -> bool:
+        """True if an active recurring order was cancelled."""
+        return self._conn.execute("UPDATE recurring_orders SET active = 0 WHERE id = ? AND active = 1",
+                                  (order_id,)).rowcount == 1
 
-            # create initial order
-            self.create_order(order_type, symbol, quantity, price)
+    def active(self) -> list[sqlite3.Row]:
+        return self._conn.execute(
+            "SELECT * FROM recurring_orders WHERE active = 1 ORDER BY next_run_at").fetchall()
 
-            # insert scheduled order into database
-            self.cursor.execute('INSERT INTO scheduled_orders (order_type, symbol, quantity, price, frequency, start_time) VALUES (?, ?, ?, ?, ?, ?)', 
-                                (order_type, symbol, quantity, price, frequency, start_time))
-            self.conn.commit()
-            return True
-        except Exception as e:
-            print(f'Error scheduling order: {e}')
-            return False
-
-    def cancel_order(self, order_id):
-        """
-        Cancels the order with the given ID.
-        """
-        try:
-            # delete order from database
-            self.cursor.execute('DELETE FROM orders WHERE id=?', (order_id,))
-            self.conn.commit()
-            return True
-        except Exception as e:
-            print(f'Error canceling order: {e}')
-            return False
-
-    def get_scheduled_orders(self):
-        """
-        Returns a list of all scheduled orders.
-        """
-        try:
-            self.cursor.execute('SELECT * FROM scheduled_orders')
-            return self.cursor.fetchall()
-        except Exception as e:
-            print(f'Error getting scheduled orders: {e}')
-            return []
-
-    def run_scheduled_orders(self):
-        """
-        Runs all scheduled orders that are due.
-        """
-        try:
-            timestamp = int(time.time())
-            self.cursor.execute('SELECT * FROM scheduled_orders WHERE start_time <= ? AND (? - start_time) % frequency = 0', 
-                                (timestamp, timestamp))
-            orders = self.cursor.fetchall()
-
-            for order in orders:
-                self.create_order(order[1], order[2], order[3], order[4])
-
-            return True
-        except Exception as e:
-            print(f'Error running scheduled orders: {e}')
-            return False
-
-    def __del__(self):
-        self.cursor.close()
-        self.conn.close()
+    def run_due(self, now: int) -> None:
+        """Submit each due order once. Runs missed while the bot was off are not made up."""
+        for row in self.active():
+            due, interval = row["next_run_at"], row["interval_seconds"]
+            if due > now:
+                continue
+            try:
+                # The due time is in the ID, so a crash before the update below can't double-buy.
+                order = self._broker.submit(f"recurring-{row['id']}-{due}", row["symbol"],
+                                            row["side"], Decimal(row["notional"]))
+            except MarketDataError as error:
+                log.warning("Recurring order %s will be retried: %s", row["id"], error)
+                continue
+            log.info("Recurring order %s: %s %s", row["id"], order["status"], order["reason"] or "")
+            following = due + ((now - due) // interval + 1) * interval
+            self._conn.execute(
+                "UPDATE recurring_orders SET next_run_at = ? WHERE id = ? AND next_run_at = ?",
+                (following, row["id"], due))
